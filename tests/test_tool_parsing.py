@@ -909,6 +909,41 @@ class TestToolParsing(unittest.TestCase):
         tool_call = qwen3_coder.parse_tool_call(test_case, tools)
         self.assertEqual(tool_call["arguments"], {"path": "a>b"})
 
+    def test_nullable_type_lists(self):
+        """A ["string", "null"] parameter keeps its text, as "string" does."""
+
+        def tools(schema_type):
+            return [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "f",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"a": {"type": schema_type}},
+                        },
+                    },
+                }
+            ]
+
+        templates = {
+            qwen3_coder: "<function=f>\n<parameter=a>\n{}\n</parameter>\n</function>",
+            glm47: "f<arg_key>a</arg_key><arg_value>{}</arg_value>",
+            longcat: "f<longcat_arg_key>a</longcat_arg_key>\n<longcat_arg_value>{}</longcat_arg_value>",
+        }
+        for parser, template in templates.items():
+            for value in ("1.10", "00123", "true"):
+                with self.subTest(parser=parser.__name__, value=value):
+                    tool_call = parser.parse_tool_call(
+                        template.format(value), tools(["string", "null"])
+                    )
+                    self.assertEqual(tool_call["arguments"], {"a": value})
+
+        tool_call = qwen3_coder.parse_tool_call(
+            templates[qwen3_coder].format("true"), tools(["boolean", "null"])
+        )
+        self.assertEqual(tool_call["arguments"], {"a": True})
+
 
 if __name__ == "__main__":
     unittest.main()

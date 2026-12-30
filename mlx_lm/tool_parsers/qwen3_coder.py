@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 import regex as re
 
+from .json_tools import non_null_type
+
 _function_regex = re.compile(r"<function=(.*?)</function>$", re.DOTALL)
 _parameter_regex = re.compile(r"<parameter=(.*?)</parameter>", re.DOTALL)
 _name_regex = re.compile(r"\s*([^\s<>]+)>?")
@@ -43,7 +45,7 @@ def _convert_param_value(param_value: str, param_name: str, param_config: dict) 
         return param_value
 
     if "type" in param:
-        param_type = str(param["type"]).strip().lower()
+        param_type = str(non_null_type(param["type"])).strip().lower()
     else:
         try:
             value = json.loads(param_value)

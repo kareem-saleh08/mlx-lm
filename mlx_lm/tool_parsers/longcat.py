@@ -6,6 +6,8 @@ from typing import Any
 
 import regex as re
 
+from .json_tools import non_null_type
+
 _func_name_regex = re.compile(r"^(.*?)<longcat_arg_key>", re.DOTALL)
 _func_arg_regex = re.compile(
     r"<longcat_arg_key>(.*?)</longcat_arg_key>(?:\\n|\s)*<longcat_arg_value>(.*?)</longcat_arg_value>",
@@ -30,7 +32,7 @@ def _is_string_type(
             if params is None:
                 return False
             arg_type = params.get("properties", {}).get(arg_name, {}).get("type", None)
-            return arg_type == "string"
+            return non_null_type(arg_type) == "string"
     return False
 
 
