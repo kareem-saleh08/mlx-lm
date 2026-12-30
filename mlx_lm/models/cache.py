@@ -1161,7 +1161,7 @@ class BatchRotatingKVCache(_BaseCache):
             # every token gets at least self.max_size context
             trim_size = self._idx - self.max_size + 1
             if trim_size > 0:
-                self.left_padding -= trim_size
+                self.left_padding = mx.maximum(self.left_padding - trim_size, 0)
             self.keys = self._trim(trim_size, self.keys, keys)
             self.values = self._trim(trim_size, self.values, values)
         self.offset = self.offset + keys.shape[2]
@@ -1205,14 +1205,14 @@ class BatchRotatingKVCache(_BaseCache):
             self.keys = self._trim(trim_size, self.keys)
             self.values = self._trim(trim_size, self.values)
             self._idx = self.max_size
-            self.left_padding -= trim_size
+            self.left_padding = mx.maximum(self.left_padding - trim_size, 0)
 
         # Rotate
         if self._idx == self.max_size:
             self.rotated = True
             self._idx = 0
         if self.rotated:
-            self.left_padding -= S
+            self.left_padding = mx.maximum(self.left_padding - S, 0)
 
         # Assign
         self.keys[..., self._idx : self._idx + S, :] = keys

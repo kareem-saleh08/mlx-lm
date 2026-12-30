@@ -835,6 +835,26 @@ class TestPromptCache(unittest.TestCase):
         expected = create_causal_mask(1, offset=32, window_size=4)
         self.assertTrue(mx.array_equal(mask, expected))
 
+    def test_batch_rotating_cache_left_padding_after_trim(self):
+        def arr(rows):
+            return mx.array(rows, dtype=mx.float32)[:, None, :, None]
+
+        cache = BatchRotatingKVCache(8, [0, 0])
+        tokens = list(range(1, 12))
+        x = arr([tokens, tokens])
+        cache.update_and_fetch(x, x)
+
+        # A right-padded prompt trims the buffer to make room for new tokens
+        cache.prepare(lengths=[2, 4], right_padding=[2, 0])
+        x = arr([[20, 21, 0, 0], [30, 31, 32, 33]])
+        cache.update_and_fetch(x, x)
+        cache.finalize()
+
+        # The padding zeros of the shorter prompt must not be kept as tokens
+        self.assertEqual(cache.left_padding.tolist(), [2, 0])
+        keys = cache.extract(0).keys.flatten().tolist()
+        self.assertEqual(keys, [5, 6, 7, 8, 9, 10, 11, 20, 21])
+
 
 if __name__ == "__main__":
     unittest.main()
